@@ -1,0 +1,52 @@
+name: Deploy CrabwalKing
+on:
+  push:
+    branches: [blood-wasm]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Blood and the WebAssembly linker
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lld
+          curl -fsSL --retry 3 -o blood.tar.gz https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-linux-x86_64.tar.gz
+          echo '48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6  blood.tar.gz' | sha256sum -c -
+          mkdir toolchain
+          tar -xzf blood.tar.gz -C toolchain
+          echo "$PWD/toolchain" >> "$GITHUB_PATH"
+      - name: Build and stage the game
+        run: |
+          ./build.sh
+          mkdir -p site/images site/sounds
+          cp index.html game.js crab.wasm favicon.ico site/
+          cp images/Immortal.gif images/abbath_guitar*.png images/drummer_[12].png site/images/
+          cp sounds/crowd.mp3 sounds/one_by_one.mp3 site/sounds/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
