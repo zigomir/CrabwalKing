@@ -1,0 +1,68 @@
+namespace crabwalking
+
+// State slots: guitarist x, pose, drummer sprite, playing.
+@export("crab_event")
+pub fn handle(mut s: [i32], key: i32) -> i32 {
+    if s.len() < 4 { return 0 }
+    if key == 0 {
+        s[0] = 295
+        s[1] = 0
+        s[2] = 4
+        s[3] = 0
+        return 0
+    }
+    if key == 1 || key == 2 {
+        s[3] = key - 1
+        return 0
+    }
+    if key == 38 {
+        s[1] = 2
+        return 3
+    }
+    if key == 40 {
+        s[1] = if s[1] == 0 { 3 } else { 0 }
+    }
+    if key == 37 || key == 39 {
+        let next = s[0] + if key == 37 { -5 } else { 5 }
+        if next > 100 && next < 490 {
+            s[0] = next
+            s[1] = if s[1] == 0 { 1 } else { 0 }
+        }
+    }
+    // Audio flags: song on every key, crowd on up.
+    return 1
+}
+
+// Five integers per canvas command: operation, x, y, width, height.
+// Negative operations draw primitives. Nonnegative ones select sprites.
+priv fn draw(mut buf: [i32], i: u64, op: i32, x: i32, y: i32, w: i32, h: i32) {
+    buf[i] = op
+    buf[i+1] = x
+    buf[i+2] = y
+    buf[i+3] = w
+    buf[i+4] = h
+}
+
+@export("crab_frame")
+pub fn frame(mut s: [i32], mut buf: [i32], random: i32) -> i32 {
+    if s.len() < 4 || buf.len() < 60 { return 0 }
+    let radius = 40
+    if s[3] == 1 {
+        radius = (random * 40 + 500000) / 1000000
+        s[2] = 9 - s[2]
+    }
+    draw(mut buf, 0, 6, 140, 100, 0, 0)
+    draw(mut buf, 5, -1, 0, 470, 640, 10)
+    draw(mut buf, 10, -1, 420, 440, 100, 10)
+    draw(mut buf, 15, -1, 420, 450, 10, 20)
+    draw(mut buf, 20, -1, 510, 450, 10, 20)
+    draw(mut buf, 25, -1, 0, 280, 100, 200)
+    draw(mut buf, 30, -2, 50, 380, radius, 0)
+    draw(mut buf, 35, -1, 540, 280, 100, 200)
+    draw(mut buf, 40, -2, 590, 380, radius, 0)
+    if s[1] == 2 { draw(mut buf, 45, -3, 140, 100, 360, 132) }
+    else { draw(mut buf, 45, -4, 0, 0, 0, 0) }
+    draw(mut buf, 50, s[1], s[0], 421, 0, 0)
+    draw(mut buf, 55, s[2], 445, 391, 0, 0)
+    return 60
+}
