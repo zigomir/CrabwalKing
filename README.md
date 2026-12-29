@@ -14,5 +14,5 @@ To rebuild `crab.wasm` from `game.blood`, run `./build.sh` with Blood and
 wasm-ld (Homebrew package `lld`) installed. Blood handles input, animation
 and stage layout. JavaScript loads assets, plays audio and draws the canvas.
 
-Pushes to `blood-wasm` build the game with Blood 0.0.26 and deploy it to
+Pushes to `master` build the game with Blood 0.0.26 and deploy it to
 GitHub Pages. The generated WebAssembly stays out of Git.
